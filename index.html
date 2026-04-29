@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Past Perfect Sentence Builder</title>
+<style>
+:root {
+  --bg: #fafaf7;
+  --surface: #ffffff;
+  --surface-2: #f1efe8;
+  --text: #2c2c2a;
+  --text-2: #5f5e5a;
+  --text-3: #888780;
+  --border: rgba(0,0,0,0.12);
+  --border-2: rgba(0,0,0,0.22);
+  --info-bg: #E6F1FB;
+  --info-text: #0C447C;
+  --info-border: #378ADD;
+  --good-bg: #EAF3DE;
+  --good-border: #639922;
+  --good-text: #27500A;
+  --warn-bg: #FAEEDA;
+  --warn-border: #BA7517;
+  --warn-text: #633806;
+  --bad-bg: #FCEBEB;
+  --bad-border: #E24B4A;
+  --bad-text: #791F1F;
+  --slot-1: #633806;
+  --slot-1-strong: #412402;
+  --slot-2: #534AB7;
+  --slot-3: #0F6E56;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1c1c1a;
+    --surface: #262624;
+    --surface-2: #2c2c2a;
+    --text: #e8e6df;
+    --text-2: #b4b2a9;
+    --text-3: #888780;
+    --border: rgba(255,255,255,0.14);
+    --border-2: rgba(255,255,255,0.24);
+    --info-bg: #0C447C;
+    --info-text: #E6F1FB;
+    --info-border: #85B7EB;
+    --good-bg: #27500A;
+    --good-border: #C0DD97;
+    --good-text: #EAF3DE;
+    --warn-bg: #633806;
+    --warn-border: #FAC775;
+    --warn-text: #FAEEDA;
+    --bad-bg: #791F1F;
+    --bad-border: #F09595;
+    --bad-text: #FCEBEB;
+    --slot-1: #FAC775;
+    --slot-1-strong: #FAEEDA;
+    --slot-2: #CECBF6;
+    --slot-3: #9FE1CB;
+  }
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+.container {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem 3rem;
+}
+.page-title {
+  font-size: 22px;
+  font-weight: 500;
+  margin: 0 0 0.25rem;
+}
+.page-sub {
+  font-size: 13px;
+  color: var(--text-2);
+  margin: 0 0 1.5rem;
+}
+.bar {
+  background: var(--surface-2);
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-bottom: 1rem;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 16px;
+}
+.bar .fixed { color: var(--text-2); }
+.bar .slot { color: var(--text-3); font-style: italic; }
+.bar .slot.filled { font-style: normal; font-weight: 500; }
+.bar .slot.s1.filled { color: var(--slot-1); }
+.bar .slot.s2.filled { color: var(--slot-2); }
+.bar .slot.s3.filled { color: var(--slot-3); }
+.bar .pp { font-weight: 600; color: var(--slot-1-strong); }
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+.group-label { font-size: 13px; color: var(--text-2); margin-right: 4px; }
+.pill {
+  padding: 6px 12px;
+  font-size: 13px;
+  border-radius: 999px;
+  border: 0.5px solid var(--border);
+  background: transparent;
+  cursor: pointer;
+  color: var(--text);
+  font-family: inherit;
+}
+.pill:hover { background: var(--surface-2); }
+.pill.active {
+  background: var(--info-bg);
+  color: var(--info-text);
+  border-color: var(--info-border);
+}
+.divider { height: 0.5px; background: var(--border); margin: 1rem 0; }
+.step-hint { font-size: 13px; color: var(--text-3); margin: 0 0 8px; }
+.row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  margin-bottom: 1.25rem;
+}
+.card {
+  position: relative;
+  background: var(--surface);
+  border: 0.5px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  cursor: pointer;
+  text-align: left;
+  font-size: 14px;
+  transition: background .15s, border-color .15s;
+  line-height: 1.35;
+  color: var(--text);
+  font-family: inherit;
+}
+.card:hover { background: var(--surface-2); border-color: var(--border-2); }
+.card .pp { font-weight: 600; color: var(--slot-1-strong); }
+.card.selected {
+  background: var(--info-bg);
+  border-color: var(--info-border);
+  color: var(--info-text);
+}
+.card.selected .pp { color: inherit; }
+.card .jp { display: block; font-size: 12px; color: var(--text-3); margin-top: 2px; }
+.card.selected .jp { color: inherit; opacity: .8; }
+.card.good { background: var(--good-bg); border-color: var(--good-border); color: var(--good-text); }
+.card.warn { background: var(--warn-bg); border-color: var(--warn-border); color: var(--warn-text); }
+.card.bad {
+  background: var(--bad-bg);
+  border-color: var(--bad-border);
+  color: var(--bad-text);
+  text-decoration: line-through;
+}
+.card.warn::after {
+  content: "?";
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--warn-border);
+  color: var(--warn-bg);
+  font-size: 11px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.tip {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--surface);
+  border: 0.5px solid var(--border-2);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text);
+  width: 240px;
+  z-index: 10;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .15s;
+  text-align: left;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+}
+.card.warn:hover .tip,
+.card.warn.tip-open .tip { opacity: 1; }
+.action-row { display: flex; gap: 8px; margin: 1rem 0; flex-wrap: wrap; }
+.conj-prompt {
+  background: var(--surface-2);
+  border-radius: 8px;
+  padding: 12px 14px;
+  margin-bottom: 1rem;
+  font-size: 14px;
+}
+.conj-prompt .formula {
+  display: block;
+  font-size: 13px;
+  color: var(--text-2);
+  margin-bottom: 8px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.conj-prompt input {
+  font-size: 16px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 0.5px solid var(--border-2);
+  background: var(--surface);
+  color: var(--text);
+  width: 200px;
+  margin: 0 8px;
+  font-family: inherit;
+}
+.conj-prompt .base { font-weight: 500; color: var(--text); }
+.conj-feedback { font-size: 13px; margin-top: 6px; min-height: 18px; }
+.conj-feedback.ok { color: var(--good-border); }
+.conj-feedback.no { color: var(--bad-border); }
+.legend {
+  display: flex;
+  gap: 14px;
+  font-size: 12px;
+  color: var(--text-2);
+  margin: 8px 0 0;
+  flex-wrap: wrap;
+}
+.legend-item { display: flex; align-items: center; gap: 5px; }
+.legend-swatch { width: 10px; height: 10px; border-radius: 50%; }
+.translation-section {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 0.5px solid var(--border);
+}
+.translation-toggle {
+  font-size: 13px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 0.5px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  font-family: inherit;
+}
+.translation-toggle:hover { background: var(--surface-2); }
+.translation-box {
+  background: var(--surface-2);
+  border-radius: 8px;
+  padding: 14px 16px;
+  margin-top: 0.75rem;
+  font-size: 16px;
+  line-height: 1.7;
+  display: none;
+}
+.translation-box.shown { display: block; }
+.translation-box .jp-slot { color: var(--text-3); font-style: italic; }
+.translation-box .jp-slot.filled { font-style: normal; font-weight: 500; }
+.translation-box .jp-slot.s1.filled { color: var(--slot-1); }
+.translation-box .jp-slot.s3.filled { color: var(--slot-3); }
+.translation-box .jp-pp { font-weight: 600; color: var(--slot-1-strong); }
+.translation-hint {
+  font-size: 12px;
+  color: var(--text-3);
+  margin-top: 8px;
+  font-style: italic;
+}
+.footer-note {
+  margin-top: 2rem;
+  font-size: 12px;
+  color: var(--text-3);
+  text-align: center;
+}
+</style>
+</head>
+<body>
+<div class="container">
+
+  <h1 class="page-title">Past perfect sentence builder</h1>
+  <p class="page-sub">Pick an earlier event, a connector, then guess what naturally comes next.</p>
+
+  <div class="bar" id="bar"></div>
+
+  <div class="controls">
+    <span class="group-label">Time scale</span>
+    <button class="pill" data-scale="hour">Within an hour</button>
+    <button class="pill" data-scale="day">Within a day</button>
+    <button class="pill" data-scale="threeday">Three days</button>
+    <button class="pill" data-scale="month">A month</button>
+    <span style="flex:1"></span>
+    <span class="group-label">Mode</span>
+    <button class="pill" data-mode="chunks">Pre-conjugated</button>
+    <button class="pill" data-mode="conjugate">Conjugate first</button>
+  </div>
+
+  <div class="divider"></div>
+
+  <div id="step-area"></div>
+
+  <div class="action-row" id="action-row"></div>
+
+  <div class="translation-section">
+    <button class="translation-toggle" id="translation-toggle">日本語訳を見る (Show Japanese translation)</button>
+    <div class="translation-box" id="translation-box"></div>
+  </div>
+
+  <p class="footer-note">Past perfect = the earlier of two past things.</p>
+
+</div>
+
+<script>
+(function(){
+  const REDUNDANT_JP = "文法的にOKだけど、最初の動詞をそのまま繰り返しているので、少し不自然に聞こえます。新しい情報がある言葉の方が自然です。";
+  const REDUNDANT_JP_ADJ = "文法的にOKだけど、すでに分かっている情報なので、少し不自然です。";
+
+  const EVENTS = {
+    hour: [
+      { base: 'eat', text: 'had <span class="pp">eaten</span> three slices of pizza', past: 'eaten', jp: 'ピザを3切れ食べていた', jpVerb: '食べていた' },
+      { base: 'cycle', text: 'had <span class="pp">cycled</span> to the convenience store', past: 'cycled', jp: 'コンビニまで自転車で行っていた', jpVerb: '行っていた' },
+      { base: 'finish', text: 'had <span class="pp">finished</span> his Mythic+ run', past: 'finished', jp: 'Mythic+のランを終えていた', jpVerb: '終えていた' },
+      { base: 'drink', text: 'had <span class="pp">drunk</span> all his water', past: 'drunk', jp: '水を全部飲んでいた', jpVerb: '飲んでいた' },
+      { base: 'teach', text: 'had <span class="pp">taught</span> two classes', past: 'taught', jp: '2コマ授業をしていた', jpVerb: 'していた' }
+    ],
+    day: [
+      { base: 'teach', text: 'had <span class="pp">taught</span> five classes', past: 'taught', jp: '5コマ授業をしていた', jpVerb: 'していた' },
+      { base: 'cycle', text: 'had <span class="pp">cycled</span> 30 kilometers', past: 'cycled', jp: '30キロ自転車で走っていた', jpVerb: '走っていた' },
+      { base: 'stream', text: 'had <span class="pp">streamed</span> for four hours', past: 'streamed', jp: '4時間配信していた', jpVerb: '配信していた' },
+      { base: 'order', text: 'had <span class="pp">ordered</span> pizza', past: 'ordered', jp: 'ピザを注文していた', jpVerb: '注文していた' },
+      { base: 'prepare', text: 'had <span class="pp">prepared</span> the worksheet', past: 'prepared', jp: 'ワークシートを準備していた', jpVerb: '準備していた' }
+    ],
+    threeday: [
+      { base: 'finish', text: 'had <span class="pp">finished</span> the Karuta cards', past: 'finished', jp: 'カルタのカードを完成させていた', jpVerb: '完成させていた' },
+      { base: 'play', text: 'had <span class="pp">played</span> WoW every night', past: 'played', jp: '毎晩WoWをプレイしていた', jpVerb: 'プレイしていた' },
+      { base: 'eat', text: 'had <span class="pp">eaten</span> pizza three days in a row', past: 'eaten', jp: '3日連続でピザを食べていた', jpVerb: '食べていた' },
+      { base: 'cycle', text: 'had <span class="pp">cycled</span> to school every morning', past: 'cycled', jp: '毎朝学校まで自転車で通っていた', jpVerb: '通っていた' },
+      { base: 'study', text: 'had <span class="pp">studied</span> Japanese every evening', past: 'studied', jp: '毎晩日本語を勉強していた', jpVerb: '勉強していた' }
+    ],
+    month: [
+      { base: 'teach', text: 'had <span class="pp">taught</span> at the school for a month', past: 'taught', jp: '1ヶ月間その学校で教えていた', jpVerb: '教えていた' },
+      { base: 'live', text: 'had <span class="pp">lived</span> in Fukuoka for a month', past: 'lived', jp: '1ヶ月間福岡に住んでいた', jpVerb: '住んでいた' },
+      { base: 'stream', text: 'had <span class="pp">streamed</span> twenty times', past: 'streamed', jp: '20回配信していた', jpVerb: '配信していた' },
+      { base: 'visit', text: 'had <span class="pp">visited</span> Miyazaki twice', past: 'visited', jp: '宮崎を2回訪れていた', jpVerb: '訪れていた' },
+      { base: 'plan', text: 'had <span class="pp">planned</span> the China trip for weeks', past: 'planned', jp: '何週間も中国旅行を計画していた', jpVerb: '計画していた' }
+    ]
+  };
+
+  const CONNECTORS = [
+    { id: 'because', en: 'because', jp: '〜だから' },
+    { id: 'so', en: 'so', jp: 'それで' },
+    { id: 'when', en: 'when', jp: '〜した時' },
+    { id: 'before', en: 'before', jp: '〜の前に' },
+    { id: 'after', en: 'after', jp: '〜の後で' },
+    { id: 'bythetime', en: 'by the time', jp: '〜する頃には' }
+  ];
+
+  function g(t, jp){return{t:t,tier:'good',jp:jp||null}}
+  function w(t,jp,fullJp){return{t:t,tier:'warn',jp:jp||REDUNDANT_JP,fullJp:fullJp||null}}
+  function b(t){return{t:t,tier:'bad'}}
+
+  const SECOND_EVENTS = {
+    hour: {
+      'eat-because':    [b('he was hungry'), g('he was full', 'お腹いっぱいだった'), g('his stomach hurt', 'お腹が痛かった'), b('Mei-chan called'), g('he felt sleepy', '眠くなった')],
+      'eat-so':         [g('he was full', 'お腹いっぱいだった'), b('he ordered another pizza'), g('he needed a nap', '昼寝が必要だった'), b('he was hungry'), g('he didn\'t eat dinner', '夕食を食べなかった')],
+      'eat-when':       [g('Mei-chan arrived', 'メイちゃんが到着した'), g('the phone rang', '電話が鳴った'), b('he was full'), g('class started', '授業が始まった'), b('he had eaten')],
+      'eat-before':     [g('class started', '授業が始まる'), g('Mei-chan arrived', 'メイちゃんが到着する'), b('he was full'), g('dinner', '夕食'), b('he ate again')],
+      'eat-after':      [w('eating', null, '食べる'), g('lunch', '昼食'), b('he was hungry'), b('he had eaten'), g('class ended', '授業が終わった')],
+      'eat-bythetime':  [g('class started, he was full', '授業が始まる頃には、お腹いっぱいだった'), g('Mei-chan arrived, he was sleepy', 'メイちゃんが来る頃には、眠かった'), b('he was hungry'), b('he had eaten'), g('1pm, only crusts were left', '1時頃には、皮しか残っていなかった')],
+
+      'cycle-because':  [g('he was sweaty', '汗をかいていた'), g('he wanted coffee', 'コーヒーが欲しかった'), g('his legs hurt', '足が痛かった'), b('the store opened'), b('he stayed home')],
+      'cycle-so':       [g('he was thirsty', '喉が渇いていた'), g('he bought a drink', '飲み物を買った'), b('he stayed home'), g('his legs were tired', '足が疲れていた'), b('he hadn\'t left')],
+      'cycle-when':     [g('it started raining', '雨が降り始めた'), g('Mei-chan messaged him', 'メイちゃんからメッセージが来た'), b('he was sweaty'), b('he had cycled'), g('a friend saw him', '友達が彼を見かけた')],
+      'cycle-before':   [g('work started', '仕事が始まる'), g('breakfast', '朝食'), b('he was sweaty'), g('the rain', '雨'), b('he had cycled')],
+      'cycle-after':    [w('cycling', null, '自転車に乗る'), g('a long ride', '長いライド'), b('he was sweaty'), b('he had cycled'), g('class', '授業')],
+      'cycle-bythetime': [g('he got home, he was exhausted', '家に着く頃には、ヘトヘトだった'), g('class started, he was sweaty', '授業が始まる頃には、汗だくだった'), b('he was thirsty'), b('he had cycled'), g('noon, he had ridden 20km', 'お昼までに、20キロ走っていた')],
+
+      'finish-because': [g('he could log off', 'ログアウトできた'), g('he was happy', '嬉しかった'), g('his team thanked him', 'チームが彼に感謝した'), b('he started the run'), b('he was hungry')],
+      'finish-so':      [g('he made dinner', '夕食を作った'), g('he closed the game', 'ゲームを閉じた'), b('he started over'), b('he had finished'), g('he relaxed', 'リラックスした')],
+      'finish-when':    [g('Mei-chan called', 'メイちゃんから電話が来た'), g('his food arrived', '料理が届いた'), b('he was happy'), b('he had finished'), g('class started', '授業が始まった')],
+      'finish-before':  [g('dinner', '夕食'), g('his next class', '次の授業'), b('he was happy'), g('midnight', '真夜中'), b('he had finished')],
+      'finish-after':   [w('finishing', null, '終えること'), g('the run', 'ラン'), b('he had finished'), b('he was tired'), g('lunch', '昼食')],
+      'finish-bythetime': [g('class started, he was free', '授業が始まる頃には、暇だった'), g('Mei-chan arrived, he was done', 'メイちゃんが来る頃には、終わっていた'), b('he was happy'), b('he had finished'), g('7pm, the run was over', '7時頃には、ランは終わっていた')],
+
+      'drink-because':  [g('he was thirsty', '喉が渇いていた'), g('he stopped at a vending machine', '自動販売機で止まった'), g('his throat was dry', '喉がカラカラだった'), b('he had water'), b('he drank again')],
+      'drink-so':       [g('he stopped at a store', 'お店に寄った'), g('he asked for more', 'もっと欲しいと頼んだ'), b('he had water'), g('he was thirsty', '喉が渇いていた'), b('he didn\'t drink')],
+      'drink-when':     [g('class started', '授業が始まった'), g('he reached the top', '頂上に着いた'), b('he was thirsty'), b('he had drunk'), g('Mei-chan arrived', 'メイちゃんが到着した')],
+      'drink-before':   [g('class', '授業'), g('his ride', 'ライド'), b('he was thirsty'), g('lunch', '昼食'), b('he had drunk')],
+      'drink-after':    [w('drinking', null, '飲むこと'), g('cycling', '自転車に乗る'), b('he was thirsty'), b('he had drunk'), g('lunch', '昼食')],
+      'drink-bythetime': [g('lunch arrived, he was thirsty again', '昼食が来る頃には、また喉が渇いていた'), g('noon, the bottle was empty', 'お昼までに、ボトルは空だった'), b('he had drunk'), b('he was thirsty'), g('class started, he had no water left', '授業が始まる頃には、水がなかった')],
+
+      'teach-because':  [g('he was tired', '疲れていた'), g('his voice was hoarse', '声がかれていた'), g('he was hungry', 'お腹が空いていた'), b('class started'), b('he taught more')],
+      'teach-so':       [g('he took a break', '休憩を取った'), g('he had coffee', 'コーヒーを飲んだ'), b('he was fresh'), g('he was tired', '疲れていた'), b('he hadn\'t worked')],
+      'teach-when':     [g('lunch started', '昼食が始まった'), g('Mei-chan visited', 'メイちゃんが訪ねてきた'), b('he was tired'), b('he had taught'), g('a student asked a question', '生徒が質問した')],
+      'teach-before':   [g('lunch', '昼食'), g('his break', '休憩'), b('he was tired'), g('noon', '正午'), b('he had taught')],
+      'teach-after':    [w('teaching', null, '教えること'), g('lunch', '昼食'), b('he was tired'), b('he had taught'), g('two periods', '2コマ')],
+      'teach-bythetime': [g('lunch came, he was exhausted', '昼食の頃には、ヘトヘトだった'), g('noon, his voice was gone', 'お昼頃には、声が出なくなっていた'), b('he was tired'), b('he had taught'), g('break started, he had finished both', '休憩が始まる頃には、両方とも終わっていた')]
+    },
+    day: {
+      'teach-because':  [g('he was exhausted', 'ヘトヘトだった'), g('he wanted pizza', 'ピザが食べたかった'), g('his throat was sore', '喉が痛かった'), b('he started teaching'), b('he taught more')],
+      'teach-so':       [g('he ordered pizza', 'ピザを注文した'), g('he went straight to bed', 'すぐに寝た'), b('he was fresh'), g('he was exhausted', 'ヘトヘトだった'), b('he hadn\'t worked')],
+      'teach-when':     [g('he got home', '家に着いた'), g('Mei-chan called', 'メイちゃんから電話が来た'), b('he was tired'), b('he had taught'), g('the day ended', '一日が終わった')],
+      'teach-before':   [g('dinner', '夕食'), g('streaming', '配信'), b('he was tired'), g('6pm', '6時'), b('he had taught')],
+      'teach-after':    [w('teaching', null, '教えること'), g('work', '仕事'), b('he was tired'), b('he had taught'), g('a long day', '長い一日')],
+      'teach-bythetime': [g('he got home, he was destroyed', '家に着く頃には、もうボロボロだった'), g('5pm, his voice was gone', '5時頃には、声が出なくなっていた'), b('he was tired'), b('he had taught'), g('dinner came, he was speechless', '夕食の頃には、しゃべる気力もなかった')],
+
+      'cycle-because':  [g('his legs ached', '足が痛んだ'), g('he needed a long shower', '長いシャワーが必要だった'), g('he ate a huge dinner', 'たっぷり夕食を食べた'), b('he started cycling'), b('he had cycled')],
+      'cycle-so':       [g('he was starving', 'お腹がペコペコだった'), g('he slept early', '早く寝た'), b('he wasn\'t tired'), g('his legs hurt', '足が痛かった'), b('he hadn\'t cycled')],
+      'cycle-when':     [g('he got home', '家に着いた'), g('he reached Hakata station', '博多駅に到着した'), b('he was sweaty'), b('he had cycled'), g('his friend texted', '友達からメッセージが来た')],
+      'cycle-before':   [g('dinner', '夕食'), g('streaming', '配信'), b('he was tired'), g('sunset', '日没'), b('he had cycled')],
+      'cycle-after':    [w('cycling', null, '自転車に乗る'), g('a long ride', '長いライド'), b('he was sweaty'), b('he had cycled'), g('work', '仕事')],
+      'cycle-bythetime': [g('he got home, he was destroyed', '家に着く頃には、もうボロボロだった'), g('evening, his legs shook', '夕方には、足が震えていた'), b('he was tired'), b('he had cycled'), g('dinner, he was sore everywhere', '夕食の頃には、全身が痛かった')],
+
+      'stream-because': [g('his eyes were tired', '目が疲れていた'), g('his back hurt', '背中が痛かった'), g('he was hungry', 'お腹が空いていた'), b('he started streaming'), b('he had streamed')],
+      'stream-so':      [g('he ended the stream', '配信を終えた'), g('he ordered pizza', 'ピザを注文した'), b('he wasn\'t tired'), g('he was hungry', 'お腹が空いていた'), b('he hadn\'t played')],
+      'stream-when':    [g('Mei-chan arrived', 'メイちゃんが到着した'), g('his chat got busy', 'チャットが盛り上がった'), b('he was tired'), b('he had streamed'), g('midnight came', '真夜中になった')],
+      'stream-before':  [g('dinner', '夕食'), g('sleeping', '寝る'), b('he was tired'), g('midnight', '真夜中'), b('he had streamed')],
+      'stream-after':   [w('streaming', null, '配信すること'), g('the long session', '長いセッション'), b('he was tired'), b('he had streamed'), g('four hours', '4時間')],
+      'stream-bythetime': [g('he ended, his eyes burned', '終わる頃には、目がヒリヒリしていた'), g('midnight, the chat was asleep', '真夜中には、チャットは眠っていた'), b('he was tired'), b('he had streamed'), g('dinner came, his battery was dead', '夕食の頃には、電池が切れていた')],
+
+      'order-because':  [g('he was hungry', 'お腹が空いていた'), g('Mei-chan was coming over', 'メイちゃんが来る予定だった'), g('he didn\'t want to cook', '料理したくなかった'), b('he ordered'), b('he had ordered')],
+      'order-so':       [g('he waited at the door', 'ドアで待った'), g('he set the table', 'テーブルを準備した'), b('he was full'), g('he was excited', 'ワクワクしていた'), b('he hadn\'t ordered')],
+      'order-when':     [g('Mei-chan arrived', 'メイちゃんが到着した'), g('his class ended', '授業が終わった'), b('he was hungry'), b('he had ordered'), g('the doorbell rang', 'ドアベルが鳴った')],
+      'order-before':   [g('class', '授業'), g('streaming', '配信'), b('he was hungry'), g('7pm', '7時'), b('he had ordered')],
+      'order-after':    [w('ordering', null, '注文すること'), g('class', '授業'), b('he was hungry'), b('he had ordered'), g('a long day', '長い一日')],
+      'order-bythetime': [g('Mei-chan came, dinner had arrived', 'メイちゃんが来る頃には、夕食が届いていた'), g('7pm, the pizza was at the door', '7時には、ピザがドアに届いていた'), b('he was hungry'), b('he had ordered'), g('class ended, food was waiting', '授業が終わる頃には、食事が待っていた')],
+
+      'prepare-because': [g('he wanted a smooth class', 'スムーズな授業にしたかった'), g('his students needed it', '生徒に必要だった'), g('he had time', '時間があった'), b('he prepared'), b('he had prepared')],
+      'prepare-so':     [g('class went smoothly', '授業はスムーズに進んだ'), g('he could relax', 'リラックスできた'), b('class was a mess'), g('he was confident', '自信があった'), b('he hadn\'t worked')],
+      'prepare-when':   [g('class started', '授業が始まった'), g('his students arrived', '生徒たちが到着した'), b('he was tired'), b('he had prepared'), g('the bell rang', 'チャイムが鳴った')],
+      'prepare-before': [g('class', '授業'), g('his evening class', '夜の授業'), b('he was tired'), g('7pm', '7時'), b('he had prepared')],
+      'prepare-after':  [w('preparing', null, '準備すること'), g('work', '仕事'), b('he was tired'), b('he had prepared'), g('an hour of work', '1時間の作業')],
+      'prepare-bythetime': [g('class started, he was ready', '授業が始まる頃には、準備万端だった'), g('7pm, everything was printed', '7時には、全部印刷されていた'), b('he was ready'), b('he had prepared'), g('students arrived, the room was set', '生徒が到着する頃には、教室は整っていた')]
+    },
+    threeday: {
+      'finish-because': [g('he could finally rest', 'やっと休めた'), g('class was ready for Friday', '金曜の授業の準備ができた'), g('he felt proud', '誇らしかった'), b('he started the cards'), b('he had finished')],
+      'finish-so':      [g('he printed them', 'それらを印刷した'), g('he started planning the next set', '次のセットの計画を始めた'), b('he hadn\'t worked'), g('he was relieved', 'ホッとした'), b('he started over')],
+      'finish-when':    [g('Friday came', '金曜日が来た'), g('Mei-chan asked about them', 'メイちゃんがそれについて尋ねた'), b('he was tired'), b('he had finished'), g('class started', '授業が始まった')],
+      'finish-before':  [g('Friday\'s class', '金曜の授業'), g('the weekend', '週末'), b('he was tired'), g('his deadline', '締め切り'), b('he had finished')],
+      'finish-after':   [w('finishing', null, '完成させること'), g('three long days', '長い3日間'), b('he was tired'), b('he had finished'), g('a lot of work', 'たくさんの作業')],
+      'finish-bythetime': [g('Friday came, the deck was ready', '金曜が来る頃には、デッキは準備できていた'), g('class started, all cards were printed', '授業が始まる頃には、全カードが印刷されていた'), b('he was tired'), b('he had finished'), g('the weekend, his work was done', '週末までに、彼の仕事は終わっていた')],
+
+      'play-because':   [g('he was behind on grading', '採点が遅れていた'), g('his eyes hurt', '目が痛かった'), g('his sleep was bad', '睡眠が悪かった'), b('he started playing'), b('he had played')],
+      'play-so':        [g('he was tired at work', '仕事中に疲れていた'), g('he fell behind', '遅れてしまった'), b('he was rested'), g('his progress was fast', '進歩が速かった'), b('he hadn\'t played')],
+      'play-when':      [g('Mei-chan complained', 'メイちゃんが文句を言った'), g('his boss noticed', '上司が気づいた'), b('he was tired'), b('he had played'), g('Friday came', '金曜日が来た')],
+      'play-before':    [g('his break', '休憩'), g('the weekend', '週末'), b('he was tired'), g('Friday', '金曜日'), b('he had played')],
+      'play-after':     [w('playing', null, 'プレイすること'), g('three nights', '3晩'), b('he was tired'), b('he had played'), g('a long week', '長い一週間')],
+      'play-bythetime': [g('Friday came, his stack was huge', '金曜が来る頃には、山積みだった'), g('the weekend, his eyes were red', '週末までに、目が真っ赤だった'), b('he was tired'), b('he had played'), g('class came, he was sleepy', '授業の頃には、眠かった')],
+
+      'eat-because':    [g('he was sick of pizza', 'ピザにうんざりしていた'), g('his stomach hurt', 'お腹が痛かった'), g('his fridge was empty', '冷蔵庫が空だった'), b('he started eating'), b('he had eaten')],
+      'eat-so':         [g('Mei-chan suggested ramen', 'メイちゃんがラーメンを提案した'), g('he wanted vegetables', '野菜が欲しかった'), b('he wasn\'t full'), g('he was tired of cheese', 'チーズに飽きていた'), b('he hadn\'t eaten')],
+      'eat-when':       [g('Mei-chan invited him to ramen', 'メイちゃんがラーメンに誘った'), g('his friend asked about dinner', '友達が夕食について聞いた'), b('he was full'), b('he had eaten'), g('Friday came', '金曜日が来た')],
+      'eat-before':     [g('his diet started', 'ダイエットが始まる'), g('the weekend', '週末'), b('he was full'), g('Friday', '金曜日'), b('he had eaten')],
+      'eat-after':      [w('eating pizza so often', null, 'そんなに頻繁にピザを食べる'), g('three days of pizza', '3日間のピザ'), b('he was full'), b('he had eaten'), g('a pizza marathon', 'ピザマラソン')],
+      'eat-bythetime':  [g('Friday came, he was sick of cheese', '金曜が来る頃には、チーズにうんざりだった'), g('the weekend, he wanted ramen badly', '週末には、ラーメンがどうしても食べたかった'), b('he was full'), b('he had eaten'), g('Mei-chan called, he was begging for sushi', 'メイちゃんが電話してきた頃には、寿司を懇願していた')],
+
+      'cycle-because':  [g('his legs were strong', '足が強くなっていた'), g('his bike needed a tune-up', '自転車の調整が必要だった'), g('he was in great shape', '体調が良かった'), b('he started cycling'), b('he had cycled')],
+      'cycle-so':       [g('he was fit', '体力がついていた'), g('his bike got a flat', '自転車がパンクした'), b('he was unfit'), g('he was confident', '自信があった'), b('he hadn\'t cycled')],
+      'cycle-when':     [g('the rain started', '雨が降り始めた'), g('his tire blew out', 'タイヤがパンクした'), b('he was sweaty'), b('he had cycled'), g('Friday came', '金曜日が来た')],
+      'cycle-before':   [g('the rain', '雨'), g('his bike broke', '自転車が壊れる'), b('he was sweaty'), g('Friday', '金曜日'), b('he had cycled')],
+      'cycle-after':    [w('cycling for three days', null, '3日間自転車に乗る'), g('three rainy mornings', '3つの雨の朝'), b('he was sweaty'), b('he had cycled'), g('a long week', '長い一週間')],
+      'cycle-bythetime': [g('Friday came, his legs were rock', '金曜が来る頃には、足は岩のようだった'), g('the rain came, he had ridden 90km', '雨が来る頃には、90キロ走っていた'), b('he was tired'), b('he had cycled'), g('the weekend, he was a machine', '週末には、彼はマシンのようだった')],
+
+      'study-because':  [g('his Japanese was improving', '日本語が上達していた'), g('he was sleepy at work', '仕事中に眠かった'), g('his goal was JLPT', '目標はJLPTだった'), b('he started studying'), b('he had studied')],
+      'study-so':       [g('his vocabulary grew', '語彙が増えた'), g('he could speak more', 'もっと話せるようになった'), b('his Japanese was bad'), g('he felt confident', '自信を持った'), b('he hadn\'t studied')],
+      'study-when':     [g('Mei-chan tested him', 'メイちゃんが彼を試した'), g('class came around', '授業の時間になった'), b('he was tired'), b('he had studied'), g('Friday came', '金曜日が来た')],
+      'study-before':   [g('his test', 'テスト'), g('the weekend', '週末'), b('he was tired'), g('Friday', '金曜日'), b('he had studied')],
+      'study-after':    [w('studying for three days', null, '3日間勉強する'), g('three long evenings', '3つの長い夜'), b('he was tired'), b('he had studied'), g('a study sprint', '勉強の追い込み')],
+      'study-bythetime': [g('Friday came, he knew 200 new words', '金曜が来る頃には、200個の新しい単語を覚えていた'), g('the test came, he was ready', 'テストの時には、準備ができていた'), b('he was tired'), b('he had studied'), g('Mei-chan asked, he could answer everything', 'メイちゃんが聞いてきた時、何でも答えられた')]
+    },
+    month: {
+      'teach-because':  [g('he knew every student', '全生徒を知っていた'), g('his routine was set', 'ルーティンが定まっていた'), g('he met Mei-chan there', 'そこでメイちゃんに会った'), b('he started teaching'), b('he had taught')],
+      'teach-so':       [g('his classes ran smoothly', '授業がスムーズに進んだ'), g('he had favorites already', 'もうお気に入りがいた'), b('he was new'), g('he felt at home', '居心地が良かった'), b('he hadn\'t worked')],
+      'teach-when':     [g('he met Mei-chan', 'メイちゃんに会った'), g('his contract was reviewed', '契約が見直された'), b('he was tired'), b('he had taught'), g('the new term started', '新学期が始まった')],
+      'teach-before':   [g('he met Mei-chan', 'メイちゃんに会う'), g('the school festival', '学校祭'), b('he was tired'), g('his birthday', '誕生日'), b('he had taught')],
+      'teach-after':    [w('teaching there a month', null, '1ヶ月そこで教える'), g('a month of classes', '1ヶ月の授業'), b('he was tired'), b('he had taught'), g('his first month', '最初の1ヶ月')],
+      'teach-bythetime': [g('he met Mei-chan, he knew the school', 'メイちゃんに会う頃には、学校をよく知っていた'), g('the festival came, he had a routine', '学校祭の頃には、ルーティンができていた'), b('he was tired'), b('he had taught'), g('November came, he felt local', '11月になる頃には、地元の人みたいに感じていた')],
+
+      'live-because':   [g('he knew the neighborhood', '近所をよく知っていた'), g('he had a favorite ramen shop', 'お気に入りのラーメン屋ができた'), g('his Japanese had improved', '日本語が上達していた'), b('he started living there'), b('he had lived')],
+      'live-so':        [g('he tried mentaiko pizza', '明太子ピザを試した'), g('he had local friends', '地元の友達ができた'), b('he was a tourist'), g('he felt settled', '落ち着いた感じだった'), b('he hadn\'t moved')],
+      'live-when':      [g('he tried mentaiko pizza', '明太子ピザを試した'), g('he met Mei-chan', 'メイちゃんに会った'), b('he was new'), b('he had lived'), g('his visa came through', 'ビザが下りた')],
+      'live-before':    [g('trying mentaiko pizza', '明太子ピザを試す'), g('his first festival', '初めての祭り'), b('he was new'), g('his birthday', '誕生日'), b('he had lived')],
+      'live-after':     [w('living there a month', null, '1ヶ月そこに住む'), g('his first month', '最初の1ヶ月'), b('he was new'), b('he had lived'), g('30 days', '30日')],
+      'live-bythetime': [g('he tried mentaiko pizza, he was a local', '明太子ピザを試す頃には、地元民だった'), g('November came, he knew every alley', '11月には、全ての路地を知っていた'), b('he was new'), b('he had lived'), g('Mei-chan visited, he could show her around', 'メイちゃんが訪ねてきた時、案内できた')],
+
+      'stream-because': [g('he reached 100 followers', 'フォロワー100人に達した'), g('his setup was dialed in', 'セットアップが完璧になった'), g('his chat knew him', 'チャットが彼を知っていた'), b('he started streaming'), b('he had streamed')],
+      'stream-so':      [g('his channel grew', 'チャンネルが成長した'), g('he had regulars', '常連がいた'), b('he was unknown'), g('he felt confident', '自信を持っていた'), b('he hadn\'t streamed')],
+      'stream-when':    [g('he hit 100 followers', '100フォロワーに達した'), g('his audio finally worked right', 'ついに音声が正しく動いた'), b('he was tired'), b('he had streamed'), g('November came', '11月が来た')],
+      'stream-before':  [g('hitting 100 followers', '100フォロワーに到達する'), g('his first sub', '初めてのサブ'), b('he was tired'), g('his birthday', '誕生日'), b('he had streamed')],
+      'stream-after':   [w('streaming for a month', null, '1ヶ月配信する'), g('a month on Twitch', 'Twitchでの1ヶ月'), b('he was tired'), b('he had streamed'), g('his first month', '最初の1ヶ月')],
+      'stream-bythetime': [g('November came, he had 100 followers', '11月が来る頃には、フォロワーが100人いた'), g('his birthday came, regulars were singing', '誕生日には、常連が歌っていた'), b('he was tired'), b('he had streamed'), g('the month ended, his channel had grown', '月末には、チャンネルが成長していた')],
+
+      'visit-because':  [g('he loved the beaches', 'ビーチが大好きだった'), g('his friend lived there', '友達がそこに住んでいた'), g('he was thinking of moving', '引っ越しを考えていた'), b('he started visiting'), b('he had visited')],
+      'visit-so':       [g('he decided to move', '引っ越すことに決めた'), g('he knew the train route well', '電車のルートをよく知っていた'), b('he was a stranger there'), g('he felt at home', '居心地が良かった'), b('he hadn\'t left')],
+      'visit-when':     [g('he decided to move', '引っ越すことに決めた'), g('his friend invited him a third time', '友達が3度目の招待をした'), b('he was tired'), b('he had visited'), g('spring came', '春が来た')],
+      'visit-before':   [g('deciding to move', '引っ越しを決める'), g('his big decision', '大きな決断'), b('he was tired'), g('spring', '春'), b('he had visited')],
+      'visit-after':    [w('visiting twice', null, '2回訪れる'), g('two trips', '2回の旅行'), b('he was tired'), b('he had visited'), g('a month of weekends', '週末の1ヶ月')],
+      'visit-bythetime': [g('spring came, he had decided to move', '春が来る頃には、引っ越しを決めていた'), g('his lease ended, he had a plan', '契約が切れる頃には、計画ができていた'), b('he was tired'), b('he had visited'), g('November, he was packing boxes', '11月には、箱を詰めていた')],
+
+      'plan-because':   [g('every detail mattered', 'すべての細部が重要だった'), g('his Chinese was limited', '中国語が限られていた'), g('the trip was important', '旅行が重要だった'), b('he started planning'), b('he had planned')],
+      'plan-so':        [g('he was ready', '準備ができていた'), g('his bag was packed early', '荷物を早く詰めた'), b('he was unprepared'), g('he felt confident', '自信を持っていた'), b('he hadn\'t planned')],
+      'plan-when':      [g('his flight was booked', 'フライトが予約された'), g('Mei-chan asked about dates', 'メイちゃんが日程について聞いた'), b('he was tired'), b('he had planned'), g('departure day came', '出発日が来た')],
+      'plan-before':    [g('booking his flight', 'フライトを予約する'), g('leaving Japan', '日本を離れる'), b('he was tired'), g('his trip', '旅行'), b('he had planned')],
+      'plan-after':     [w('planning for weeks', null, '何週間も計画する'), g('a month of research', '1ヶ月のリサーチ'), b('he was tired'), b('he had planned'), g('a planning marathon', '計画マラソン')],
+      'plan-bythetime': [g('departure came, every detail was sorted', '出発の頃には、全ての詳細が整っていた'), g('his flight day arrived, he was ready', 'フライトの日には、準備ができていた'), b('he was tired'), b('he had planned'), g('Mei-chan asked, he could explain everything', 'メイちゃんが聞いた時、全てを説明できた')]
+    }
+  };
+
+  const SUBJECT = 'Kayson';
+  const SUBJECT_JP = 'ケイソン';
+
+  const state = {
+    scale: null,
+    mode: 'chunks',
+    event: null,
+    connector: null,
+    revealed: false,
+    conjugated: false,
+    selectedSecond: null,
+    showTranslation: false
+  };
+
+  const $bar = document.getElementById('bar');
+  const $stepArea = document.getElementById('step-area');
+  const $actionRow = document.getElementById('action-row');
+  const $translationToggle = document.getElementById('translation-toggle');
+  const $translationBox = document.getElementById('translation-box');
+
+  function renderBar() {
+    let eventText;
+    if (!state.event) eventText = '___';
+    else if (state.mode === 'conjugate' && !state.conjugated) eventText = '(<span class="pp">had + ' + state.event.base + '...</span>)';
+    else eventText = state.event.text;
+    const connectorText = state.connector ? state.connector.en : '___';
+    const finalEvent = state.selectedSecond ? state.selectedSecond.t : '___';
+    $bar.innerHTML =
+      '<span class="fixed">' + SUBJECT + '</span> ' +
+      '<span class="slot s1 ' + (state.event ? 'filled' : '') + '">' + eventText + '</span> ' +
+      '<span class="slot s2 ' + (state.connector ? 'filled' : '') + '">' + connectorText + '</span> ' +
+      '<span class="slot s3 ' + (state.selectedSecond ? 'filled' : '') + '">' + finalEvent + '</span>' +
+      '<span class="fixed">.</span>';
+  }
+
+  function buildJapaneseSentence() {
+    const subject = '<span class="fixed">' + SUBJECT_JP + 'は</span>';
+    const eventFilled = !!state.event;
+    const connectorFilled = !!state.connector;
+    const secondFilled = !!state.selectedSecond;
+
+    const eventJp = eventFilled
+      ? '<span class="jp-slot s1 filled">' + state.event.jp.replace(state.event.jpVerb, '<span class="jp-pp">' + state.event.jpVerb + '</span>') + '</span>'
+      : '<span class="jp-slot">___</span>';
+
+    let secondJp = '<span class="jp-slot">___</span>';
+    if (secondFilled) {
+      const opt = state.selectedSecond;
+      const jpText = opt.fullJp || opt.jp;
+      if (jpText) {
+        secondJp = '<span class="jp-slot s3 filled">' + jpText + '</span>';
+      }
+    }
+
+    if (!connectorFilled) {
+      return subject + ' ' + eventJp + '... <span class="jp-slot">___</span>。';
+    }
+
+    const connId = state.connector.id;
+
+    if (connId === 'because') {
+      return subject + ' ' + eventJp + 'ので、' + secondJp + '。';
+    }
+    if (connId === 'so') {
+      return subject + ' ' + eventJp + '。それで、' + secondJp + '。';
+    }
+    if (connId === 'when') {
+      return secondJp + '時、' + subject + ' すでに ' + eventJp + '。';
+    }
+    if (connId === 'before') {
+      return secondJp + 'の前に、' + subject + ' すでに ' + eventJp + '。';
+    }
+    if (connId === 'after') {
+      return secondJp + 'の後で、' + subject + ' すでに ' + eventJp + '。';
+    }
+    if (connId === 'bythetime') {
+      return secondJp + '頃には、' + subject + ' すでに ' + eventJp + '。';
+    }
+    return subject + ' ' + eventJp + ' ' + secondJp + '。';
+  }
+
+  function renderTranslation() {
+    if (!state.showTranslation) {
+      $translationBox.classList.remove('shown');
+      $translationToggle.textContent = '日本語訳を見る (Show Japanese translation)';
+      return;
+    }
+    $translationBox.classList.add('shown');
+    $translationToggle.textContent = '日本語訳を隠す (Hide Japanese translation)';
+
+    if (!state.event) {
+      $translationBox.innerHTML = '<div style="color: var(--text-3); font-style: italic;">最初のイベントを選んでください。</div>' +
+        '<div class="translation-hint">Pick a first event to begin the Japanese translation.</div>';
+      return;
+    }
+
+    const sentence = buildJapaneseSentence();
+    $translationBox.innerHTML = sentence +
+      '<div class="translation-hint">「〜していた」= had + past participle (太字)</div>';
+  }
+
+  function pickScale(scale) {
+    state.scale = scale;
+    state.event = null;
+    state.connector = null;
+    state.revealed = false;
+    state.conjugated = false;
+    state.selectedSecond = null;
+    document.querySelectorAll('[data-scale]').forEach(b => b.classList.toggle('active', b.dataset.scale === scale));
+    renderStep();
+    renderBar();
+    renderTranslation();
+  }
+
+  function pickMode(mode) {
+    state.mode = mode;
+    state.event = null;
+    state.connector = null;
+    state.revealed = false;
+    state.conjugated = false;
+    state.selectedSecond = null;
+    document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+    if (state.scale) renderStep();
+    renderBar();
+    renderTranslation();
+  }
+
+  function renderStep() {
+    if (!state.scale) {
+      $stepArea.innerHTML = '<p class="step-hint">Pick a time scale above to begin.</p>';
+      $actionRow.innerHTML = '';
+      return;
+    }
+    if (!state.event) {
+      renderEventPicker();
+    } else if (state.mode === 'conjugate' && !state.conjugated) {
+      renderConjugatePrompt();
+    } else if (!state.connector) {
+      renderConnectorPicker();
+    } else {
+      renderSecondEvent();
+    }
+  }
+
+  function renderEventPicker() {
+    const events = EVENTS[state.scale];
+    let html = '<p class="step-hint">Step 1 — pick what Kayson did first (the earlier event).</p><div class="row">';
+    events.forEach((e, i) => {
+      const display = state.mode === 'conjugate' ? e.base : e.text;
+      html += '<button class="card" data-event-idx="' + i + '">' + display + '</button>';
+    });
+    html += '</div>';
+    $stepArea.innerHTML = html;
+    $actionRow.innerHTML = '';
+    $stepArea.querySelectorAll('[data-event-idx]').forEach(b => {
+      b.addEventListener('click', () => {
+        const idx = parseInt(b.dataset.eventIdx);
+        state.event = EVENTS[state.scale][idx];
+        state.conjugated = state.mode === 'chunks';
+        renderStep();
+        renderBar();
+        renderTranslation();
+      });
+    });
+  }
+
+  function renderConjugatePrompt() {
+    $stepArea.innerHTML =
+      '<p class="step-hint">Step 1b — make it past perfect.</p>' +
+      '<div class="conj-prompt">' +
+      '<span class="formula">structure: had + past participle (V3)</span>' +
+      'Base verb: <span class="base">' + state.event.base + '</span> &rarr; ' +
+      '<input type="text" id="conj-input" placeholder="had _____" autocomplete="off" autocapitalize="off" />' +
+      '<div class="conj-feedback" id="conj-feedback">&nbsp;</div>' +
+      '</div>';
+    $actionRow.innerHTML = '<button id="skip-conj" class="pill">Skip &mdash; just play</button>';
+    const input = document.getElementById('conj-input');
+    const feedback = document.getElementById('conj-feedback');
+    input.focus();
+    input.addEventListener('input', () => {
+      const v = input.value.trim().toLowerCase();
+      const target = ('had ' + state.event.past).toLowerCase();
+      if (v === target) {
+        feedback.textContent = 'Yes \u2014 past perfect = had + past participle.';
+        feedback.className = 'conj-feedback ok';
+        setTimeout(() => { state.conjugated = true; renderStep(); renderBar(); renderTranslation(); }, 700);
+      } else if (v.length > 0 && target.startsWith(v)) {
+        feedback.textContent = '...';
+        feedback.className = 'conj-feedback';
+      } else if (v.length > 0) {
+        feedback.textContent = 'Try again \u2014 start with "had".';
+        feedback.className = 'conj-feedback no';
+      } else {
+        feedback.textContent = '\u00a0';
+        feedback.className = 'conj-feedback';
+      }
+    });
+    document.getElementById('skip-conj').addEventListener('click', () => {
+      state.conjugated = true; renderStep(); renderBar(); renderTranslation();
+    });
+  }
+
+  function renderConnectorPicker() {
+    let html = '<p class="step-hint">Step 2 — pick a connector. Each one points to a different kind of second event.</p><div class="row">';
+    CONNECTORS.forEach(c => {
+      html += '<button class="card" data-conn="' + c.id + '"><span>' + c.en + '</span><span class="jp">' + c.jp + '</span></button>';
+    });
+    html += '</div>';
+    $stepArea.innerHTML = html;
+    $actionRow.innerHTML = '<button id="back-event" class="pill">&larr; Different first event</button>';
+    $stepArea.querySelectorAll('[data-conn]').forEach(b => {
+      b.addEventListener('click', () => {
+        state.connector = CONNECTORS.find(c => c.id === b.dataset.conn);
+        renderStep();
+        renderBar();
+        renderTranslation();
+      });
+    });
+    document.getElementById('back-event').addEventListener('click', () => {
+      state.event = null; state.conjugated = false; renderStep(); renderBar(); renderTranslation();
+    });
+  }
+
+  function renderSecondEvent() {
+    const key = state.event.base + '-' + state.connector.id;
+    const options = SECOND_EVENTS[state.scale][key] || [];
+    let html = '<p class="step-hint">Step 3 — which of these naturally come next? Pick one, then reveal the answers.</p><div class="row" id="second-row">';
+    options.forEach((opt, i) => {
+      html += '<button class="card" data-opt-idx="' + i + '">' + opt.t + '</button>';
+    });
+    html += '</div>';
+    html += '<div class="legend" id="legend" style="display:none;">' +
+      '<span class="legend-item"><span class="legend-swatch" style="background:#639922"></span>natural</span>' +
+      '<span class="legend-item"><span class="legend-swatch" style="background:#BA7517"></span>correct but redundant</span>' +
+      '<span class="legend-item"><span class="legend-swatch" style="background:#E24B4A"></span>wrong</span>' +
+      '</div>';
+    $stepArea.innerHTML = html;
+    $actionRow.innerHTML =
+      '<button id="reveal" class="pill">Reveal natural fits</button>' +
+      '<button id="back-conn" class="pill">&larr; Different connector</button>' +
+      '<button id="restart" class="pill">Start over</button>';
+
+    $stepArea.querySelectorAll('[data-opt-idx]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (state.revealed) {
+          if (btn.classList.contains('warn')) btn.classList.toggle('tip-open');
+          return;
+        }
+        $stepArea.querySelectorAll('[data-opt-idx]').forEach(x => x.classList.remove('selected'));
+        btn.classList.add('selected');
+        state.selectedSecond = options[parseInt(btn.dataset.optIdx)];
+        renderBar();
+        renderTranslation();
+      });
+    });
+
+    document.getElementById('reveal').addEventListener('click', () => {
+      state.revealed = true;
+      document.getElementById('legend').style.display = 'flex';
+      $stepArea.querySelectorAll('[data-opt-idx]').forEach(btn => {
+        const opt = options[parseInt(btn.dataset.optIdx)];
+        btn.classList.remove('selected');
+        btn.classList.add(opt.tier);
+        if (opt.tier === 'warn' && opt.jp) {
+          const tip = document.createElement('span');
+          tip.className = 'tip';
+          tip.textContent = opt.jp;
+          btn.appendChild(tip);
+        }
+      });
+      if (state.selectedSecond) { renderBar(); renderTranslation(); }
+    });
+    document.getElementById('back-conn').addEventListener('click', () => {
+      state.connector = null; state.revealed = false; state.selectedSecond = null;
+      renderStep(); renderBar(); renderTranslation();
+    });
+    document.getElementById('restart').addEventListener('click', () => {
+      state.event = null; state.connector = null; state.revealed = false;
+      state.conjugated = false; state.selectedSecond = null;
+      renderStep(); renderBar(); renderTranslation();
+    });
+  }
+
+  document.querySelectorAll('[data-scale]').forEach(b => {
+    b.addEventListener('click', () => pickScale(b.dataset.scale));
+  });
+  document.querySelectorAll('[data-mode]').forEach(b => {
+    b.addEventListener('click', () => pickMode(b.dataset.mode));
+  });
+
+  $translationToggle.addEventListener('click', () => {
+    state.showTranslation = !state.showTranslation;
+    renderTranslation();
+  });
+
+  document.querySelector('[data-mode="chunks"]').classList.add('active');
+  pickScale('hour');
+})();
+</script>
+</body>
+</html>
